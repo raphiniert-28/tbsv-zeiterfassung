@@ -15,9 +15,20 @@
     del(k, s) { try { (s ? sessionStorage : localStorage).removeItem(k); } catch (e) { /* privat */ } }
   };
 
+  // PIN: ohne „angemeldet bleiben“ nur bis die App/der Tab geschlossen wird (sessionStorage)
+  const pinStore = {
+    get() { return store.get('tbsv-pin', true) || (store.get('tbsv-remember') === '1' ? store.get('tbsv-pin') : ''); },
+    set(pin, remember) {
+      this.clear();
+      if (remember) { store.set('tbsv-pin', pin); store.set('tbsv-remember', '1'); } else store.set('tbsv-pin', pin, true);
+    },
+    clear() { store.del('tbsv-pin'); store.del('tbsv-pin', true); store.del('tbsv-remember'); }
+  };
+  if (store.get('tbsv-pin') && store.get('tbsv-remember') !== '1') store.del('tbsv-pin'); // alte Versionen: dauerhaft gespeicherten PIN entfernen
+
   const state = {
     persons: [], entries: [], settings: { kmRate: 0.5 }, categories: DEFAULT_CATS.slice(),
-    me: store.get('tbsv-me'), pin: store.get('tbsv-pin'), adminPin: store.get('tbsv-admin', true),
+    me: store.get('tbsv-me'), pin: pinStore.get(), adminPin: store.get('tbsv-admin', true),
     editing: null, shown: 0, loaded: false, busy: false
   };
 
@@ -156,7 +167,7 @@
       renderAll();
       if (opts.toast) toast('Daten aktualisiert');
     } catch (e) {
-      if (e.code === 'PIN' || e.code === 'LOCKED') { state.pin = ''; store.del('tbsv-pin'); showGate(false, e.code === 'PIN' ? 'Der Vorstands-PIN wurde geändert. Bitte den neuen PIN eingeben.' : e.message); return; }
+      if (e.code === 'PIN' || e.code === 'LOCKED') { state.pin = ''; pinStore.clear(); showGate(false, e.code === 'PIN' ? 'Der Vorstands-PIN wurde geändert. Bitte den neuen PIN eingeben.' : e.message); return; }
       $('syncBanner').textContent = e.message + (state.loaded ? ' Angezeigt wird der zuletzt geladene Stand.' : '');
       $('syncBanner').hidden = false;
       if (!opts.silent) toast(e.message, true);
@@ -211,7 +222,7 @@
       btn.disabled = true; btn.textContent = 'Prüfe …';
       try {
         applyData(await api('load'));
-        store.set('tbsv-pin', pin);
+        pinStore.set(pin, $('gateRemember').checked);
         $('gatePin').value = '';
         state.loaded = true;
         fillPersonSelect(sel, activePersons(), state.me);
@@ -251,7 +262,7 @@
     ev.preventDefault();
     ask({ title: 'PIN auf diesem Gerät zurücksetzen?', text: 'Beim nächsten Öffnen müssen Vorstands-PIN und Person neu eingegeben werden.', ok: 'Zurücksetzen', danger: true }).then((yes) => {
       if (!yes) return;
-      ['tbsv-pin', 'tbsv-me'].forEach((k) => store.del(k));
+      pinStore.clear(); store.del('tbsv-me');
       store.del('tbsv-admin', true);
       state.pin = state.me = state.adminPin = '';
       showGate();

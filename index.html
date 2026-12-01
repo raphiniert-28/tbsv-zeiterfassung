@@ -222,8 +222,9 @@
   <form class="gate-card" id="gateForm" novalidate>
     <img src="logo.png" alt="" width="72" height="72">
     <h1>TBSV Zeit- &amp; Spesenerfassung</h1>
-    <p class="hint">Einmalig auf diesem Gerät anmelden.</p>
-    <div class="field"><label for="gatePin">Vorstands-PIN</label><input type="password" id="gatePin" inputmode="numeric" autocomplete="new-password" autocorrect="off" spellcheck="false" required></div>
+    <p class="hint">Bitte mit dem Vorstands-PIN anmelden.</p>
+    <div class="field"><label for="gatePin">Vorstands-PIN</label><input type="password" id="gatePin" inputmode="numeric" autocomplete="new-password" autocorrect="off" spellcheck="false" required>
+      <label class="check"><input type="checkbox" id="gateRemember"><span>Auf diesem Gerät angemeldet bleiben</span></label></div>
     <div class="field"><label for="gatePerson">Ich bin</label><select id="gatePerson" required disabled><option>Erst PIN eingeben</option></select></div>
     <p class="form-error" id="gateError" role="alert" hidden></p>
     <button type="submit" class="btn btn-primary btn-block" id="gateBtn">Weiter</button>
