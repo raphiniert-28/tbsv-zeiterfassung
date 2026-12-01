@@ -290,7 +290,7 @@ select:disabled { opacity: .5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
 
 #forPersonField { margin-bottom: var(--s-5); }
-.form-actions { box-shadow: 0 -8px 12px -8px rgba(14,44,73,.12); padding-bottom: var(--s-1); }
+.form-actions { padding-bottom: var(--s-1); }
 @media (min-width: 1024px) { .kpi { padding: var(--s-3); } .kpi strong { font-size: 1.12rem; text-overflow: clip; } }
 
 .page-size { display: flex; align-items: center; gap: var(--s-2); }
