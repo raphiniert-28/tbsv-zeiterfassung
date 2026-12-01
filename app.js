@@ -153,21 +153,38 @@
     }
   }
 
+  /* Zwischenspeicher der zuletzt geladenen Daten: App zeigt sie sofort an und aktualisiert im Hintergrund.
+     Mit „angemeldet bleiben“ dauerhaft auf dem Gerät, sonst nur bis zum Schließen. */
+  const dataCache = {
+    key: 'tbsv-cache',
+    save(d) {
+      const json = JSON.stringify({ persons: d.persons, entries: d.entries, settings: d.settings, categories: d.categories });
+      const keep = store.get('tbsv-remember') === '1';
+      store.del(this.key, !keep);
+      store.set(this.key, json, !keep);
+    },
+    read() { try { return JSON.parse(store.get(this.key, true) || store.get(this.key) || 'null'); } catch (e) { return null; } },
+    clear() { store.del(this.key); store.del(this.key, true); }
+  };
+
   /* ---------------- Laden & Start ---------------- */
   async function load(opts) {
     opts = opts || {};
     if (!state.pin) { showGate(); return; }
     $('refresh').classList.add('spinning');
+    if (!state.loaded) { $('syncBanner').textContent = 'Daten werden geladen …'; $('syncBanner').hidden = false; }
+    const t0 = Date.now();
     try {
       const d = await api('load');
       applyData(d);
+      dataCache.save(d);
       state.loaded = true;
       $('syncBanner').hidden = true;
       if (!personByName(state.me) || !personByName(state.me).active) { showGate(true); return; }
       renderAll();
-      if (opts.toast) toast('Daten aktualisiert');
+      if (opts.toast) toast('Daten aktualisiert (' + nf1.format((Date.now() - t0) / 1000) + ' s)');
     } catch (e) {
-      if (e.code === 'PIN' || e.code === 'LOCKED') { state.pin = ''; pinStore.clear(); showGate(false, e.code === 'PIN' ? 'Der Vorstands-PIN wurde geändert. Bitte den neuen PIN eingeben.' : e.message); return; }
+      if (e.code === 'PIN' || e.code === 'LOCKED') { state.pin = ''; pinStore.clear(); dataCache.clear(); showGate(false, e.code === 'PIN' ? 'Der Vorstands-PIN wurde geändert. Bitte den neuen PIN eingeben.' : e.message); return; }
       $('syncBanner').textContent = e.message + (state.loaded ? ' Angezeigt wird der zuletzt geladene Stand.' : '');
       $('syncBanner').hidden = false;
       if (!opts.silent) toast(e.message, true);
@@ -221,8 +238,10 @@
       state.pin = pin;
       btn.disabled = true; btn.textContent = 'Prüfe …';
       try {
-        applyData(await api('load'));
+        const d = await api('load');
+        applyData(d);
         pinStore.set(pin, $('gateRemember').checked);
+        dataCache.save(d);
         $('gatePin').value = '';
         state.loaded = true;
         fillPersonSelect(sel, activePersons(), state.me);
@@ -262,7 +281,7 @@
     ev.preventDefault();
     ask({ title: 'PIN auf diesem Gerät zurücksetzen?', text: 'Beim nächsten Öffnen müssen Vorstands-PIN und Person neu eingegeben werden.', ok: 'Zurücksetzen', danger: true }).then((yes) => {
       if (!yes) return;
-      pinStore.clear(); store.del('tbsv-me');
+      pinStore.clear(); dataCache.clear(); store.del('tbsv-me');
       store.del('tbsv-admin', true);
       state.pin = state.me = state.adminPin = '';
       showGate();
@@ -368,6 +387,15 @@
     } finally { if (my === routeReq) btn.disabled = false; }
   });
 
+  // Zum Formular springen – und darin ganz nach oben (am PC ist das Formular eine eigene Scroll-Fläche)
+  function goToForm() {
+    const f = $('erfassen');
+    const smooth = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    if (getComputedStyle(f).position === 'sticky') window.scrollTo({ top: 0, behavior: smooth });
+    else f.scrollIntoView({ behavior: smooth, block: 'start' });
+    f.scrollTo({ top: 0, behavior: smooth });
+  }
+
   function formError(msg, fieldId) {
     const el = $('formError');
     F.forEach((id) => $(id).removeAttribute('aria-invalid'));
@@ -443,7 +471,7 @@
     $('cancel').hidden = false;
     formError(''); setRouteStatus('');
     document.querySelectorAll('.entry').forEach((x) => x.classList.toggle('is-editing', x.dataset.id === e.id));
-    $('erfassen').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    goToForm();
     setTimeout(() => $('note').focus({ preventScroll: true }), 350);
   }
 
@@ -719,6 +747,7 @@
   $('pageSize').addEventListener('change', () => { store.set('tbsv-pagesize', $('pageSize').value); state.shown = pageSize(); renderEntries(); });
 
   function renderEntries() {
+    if (state.loaded) dataCache.save(state);
     const f = currentFilter();
     const hidden = (e) => { const p = personByName(e.person); return p && !p.active; };
     const data = filtered(f).filter((e) => !hidden(e)).sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)));
@@ -1002,9 +1031,17 @@
 
   /* ---------------- Start ---------------- */
   $('demoBanner').hidden = !DEMO;
+  // Klick auf „Erfassen“: zum Formular springen und darin ganz nach oben (am PC scrollt das Formular eigenständig)
+  document.querySelectorAll('a[href="#erfassen"]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); goToForm(); }));
   $('appVersion').textContent = 'Version ' + (window.TBSV_VERSION || '–');
   renderFormMeta();
-  if (!state.pin) showGate(); else load({ silent: false });
+  if (!state.pin) showGate();
+  else {
+    const cached = dataCache.read();
+    if (cached && personByNameIn(cached, state.me)) { applyData(cached); state.loaded = true; renderAll(); }
+    load({ silent: !!cached });
+  }
+  function personByNameIn(d, n) { return (d.persons || []).some((p) => p.name === n && p.active); }
 
   // Daten aktuell halten, wenn mehrere Personen gleichzeitig arbeiten
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.pin && state.loaded) load({ silent: true }); });
