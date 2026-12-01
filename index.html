@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TBSV Zeit & Spesen</title>
+<meta name="theme-color" content="#123c63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TBSV Zeit">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#erfassen" aria-label="Zum Seitenanfang">
+      <span class="brand-text"><strong>TBSV</strong><span>Zeit- &amp; Spesenerfassung</span></span>
+    </a>
+    <div class="who">
+      <label for="me" class="who-label">Ich bin</label>
+      <select id="me" class="who-select" aria-label="Person auswählen"></select>
+      <button type="button" id="refresh" class="icon-btn" aria-label="Daten neu laden" title="Daten neu laden">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <img class="brand-logo" src="logo.png" alt="Logo Tiroler Bogensportfachverband" width="72" height="72">
+  </div>
+  <nav class="sectionnav" aria-label="Bereiche">
+    <a href="#erfassen">Erfassen</a>
+    <a href="#statistik">Statistik</a>
+    <a href="#eintraege">Einträge</a>
+    <a href="#verwaltung" id="navAdmin" hidden>Verwaltung</a>
+  </nav>
+</header>
+
+<div id="demoBanner" class="banner" hidden>Demo-Modus: Es ist noch kein Google-Server eingetragen. Daten bleiben nur auf diesem Gerät. PIN: 1234, Admin-PIN: 9876.</div>
+<div id="syncBanner" class="banner banner-warn" hidden></div>
+
+<main class="layout">
+
+  <!-- ============ ERFASSEN ============ -->
+  <section id="erfassen" class="card form-card" aria-labelledby="formTitle">
+    <div class="card-head">
+      <h2 id="formTitle">Neuer Eintrag</h2>
+      <span id="formFor" class="pill"></span>
+    </div>
+
+    <form id="form" novalidate>
+      <div class="field" id="forPersonField" hidden>
+        <label for="forPerson">Eintrag für</label>
+        <select id="forPerson"></select>
+      </div>
+
+      <fieldset>
+        <legend>Was &amp; wann</legend>
+        <div class="fields">
+          <div class="field"><label for="date">Datum<span class="req" aria-hidden="true">*</span></label><input type="date" id="date" required></div>
+          <div class="field"><label for="cat">Kategorie<span class="req" aria-hidden="true">*</span></label><select id="cat" required></select></div>
+          <div class="field span-2"><label for="note">Tätigkeit / Anlass<span class="req" aria-hidden="true">*</span></label>
+            <textarea id="note" rows="2" required placeholder="z. B. Vorstandssitzung, Jugendtraining"></textarea></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Arbeitszeit</legend>
+        <div class="fields fields-3">
+          <div class="field"><label for="start">Beginn</label><input type="time" id="start"></div>
+          <div class="field"><label for="end">Ende</label><input type="time" id="end"></div>
+          <div class="field"><label for="hours">Stunden</label><input type="number" id="hours" inputmode="decimal" min="0" step="0.25" placeholder="0"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fahrt</legend>
+        <div class="fields">
+          <div class="field"><label for="origin">Von</label><input id="origin" autocomplete="off" placeholder="z. B. Fügen"></div>
+          <div class="field"><label for="destination">Nach</label><input id="destination" autocomplete="off" placeholder="z. B. Innsbruck"></div>
+          <div class="field span-2 btn-row">
+            <button type="button" id="calculate" class="btn btn-tonal">Kilometer berechnen</button>
+            <button type="button" id="maps" class="btn btn-ghost">In Google Maps prüfen</button>
+          </div>
+          <p id="routeStatus" class="hint span-2" role="status" aria-live="polite"></p>
+          <div class="field span-2">
+            <span class="label" id="tripLabel">Fahrtart</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="tripLabel">
+              <label><input type="radio" name="roundtrip" value="0" checked><span>Nur Hinfahrt</span></label>
+              <label><input type="radio" name="roundtrip" value="1"><span>Hin &amp; retour</span></label>
+            </div>
+          </div>
+          <div class="field"><label for="oneway">Einfache Strecke (km)</label><input type="number" id="oneway" inputmode="decimal" min="0" step="0.1" placeholder="0"></div>
+          <div class="field"><label for="km">Kilometer gesamt</label><input type="number" id="km" inputmode="decimal" min="0" step="0.1" placeholder="0"></div>
+        </div>
+        <p class="hint">Die Berechnung ist eine Schätzung über öffentliche Kartendienste. Kilometer bleiben jederzeit manuell änderbar.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Auslagen</legend>
+        <div class="fields">
+          <div class="field"><label for="cash">Barauslagen (€)</label><input type="number" id="cash" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></div>
+          <div class="field"><label for="receipt">Beleg / Referenz</label><input id="receipt" placeholder="z. B. 2026-007"></div>
+        </div>
+      </fieldset>
+
+      <p id="formError" class="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" id="save" class="btn btn-primary">Eintrag speichern</button>
+        <button type="button" id="cancel" class="btn btn-ghost" hidden>Abbrechen</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="col-right">
+  <!-- ============ STATISTIK ============ -->
+  <section id="statistik" class="card" aria-labelledby="statsTitle">
+    <div class="card-head"><h2 id="statsTitle">Statistik</h2></div>
+
+    <div class="filters">
+      <div class="field"><label for="fPerson">Person</label><select id="fPerson"></select></div>
+      <div class="field"><label for="fYear">Jahr</label><select id="fYear"></select></div>
+      <div class="field"><label for="fPeriod">Zeitraum</label><select id="fPeriod"></select></div>
+      <div class="field"><label for="fCat">Kategorie</label><select id="fCat"></select></div>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="chart-toolbar">
+      <span class="label" id="metricLabel">Diagramme zeigen</span>
+      <div class="segmented segmented-sm" role="radiogroup" aria-labelledby="metricLabel">
+        <label><input type="radio" name="metric" value="hours" checked><span>Stunden</span></label>
+        <label><input type="radio" name="metric" value="km"><span>Kilometer</span></label>
+        <label><input type="radio" name="metric" value="cost"><span>Kosten €</span></label>
+      </div>
+    </div>
+
+    <div class="charts">
+      <figure class="chart" id="chartPersonWrap">
+        <figcaption id="chartPersonTitle">Nach Person</figcaption>
+        <div id="chartPerson" class="hbars"></div>
+      </figure>
+      <figure class="chart">
+        <figcaption id="chartCatTitle">Nach Kategorie</figcaption>
+        <div id="chartCat" class="hbars"></div>
+      </figure>
+      <figure class="chart chart-wide">
+        <figcaption id="chartMonthTitle">Pro Monat</figcaption>
+        <div id="chartMonth" class="cols"></div>
+      </figure>
+    </div>
+
+    <details class="table-details">
+      <summary>Als Tabelle anzeigen</summary>
+      <div class="scroll"><table class="table" id="catTable"></table></div>
+    </details>
+
+    <div class="export">
+      <div>
+        <h3>Export</h3>
+        <p class="hint">Exportiert wird der oben eingestellte Zeitraum (<strong id="exportRange">2026</strong>). Die Personen- und Kategorie-Auswahl gilt nur für die Anzeige: Im Export sind immer alle aktiven Personen mit Einträgen enthalten – ein Reiter für alle gemeinsam und je einer pro Person.</p>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="exportXlsx" class="btn btn-primary">Excel exportieren</button>
+        <button type="button" id="exportCsv" class="btn btn-ghost">CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EINTRÄGE ============ -->
+  <section id="eintraege" class="card" aria-labelledby="entriesTitle">
+    <div class="card-head">
+      <h2 id="entriesTitle">Einträge</h2>
+      <div class="page-size"><label for="pageSize">Anzeigen</label>
+        <select id="pageSize"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="all">Alle</option></select></div>
+    </div>
+    <p class="hint entries-info"><span id="entriesInfo"></span> · <a href="#statistik">Filter ändern</a></p>
+    <ul class="entries" id="entries"></ul>
+    <button type="button" id="more" class="btn btn-ghost btn-block" hidden>Weitere anzeigen</button>
+  </section>
+
+  <!-- ============ VERWALTUNG ============ -->
+  <section id="verwaltung" class="card" aria-labelledby="adminTitle" hidden>
+    <div class="card-head"><h2 id="adminTitle">Verwaltung</h2></div>
+
+    <form id="adminUnlock" class="inline-form">
+      <div class="field"><label for="adminPin">Admin-PIN</label><input type="password" id="adminPin" inputmode="numeric" autocomplete="off"></div>
+      <button type="submit" class="btn btn-primary">Entsperren</button>
+    </form>
+
+    <div id="adminBody" hidden>
+      <h3>Vorstand / Personen</h3>
+      <p class="hint">Deaktivierte Personen sind in der App, in der Statistik und im Export nicht mehr enthalten. Ihre Einträge bleiben in der Google-Tabelle gespeichert und sind nach dem Aktivieren wieder da.</p>
+      <div class="segmented segmented-sm people-filter" role="radiogroup" aria-label="Personen anzeigen">
+        <label><input type="radio" name="pfilter" value="active" checked><span>Aktive</span></label>
+        <label><input type="radio" name="pfilter" value="inactive"><span>Inaktive</span></label>
+        <label><input type="radio" name="pfilter" value="all"><span>Alle</span></label>
+      </div>
+      <ul class="people" id="people"></ul>
+      <form id="addPerson" class="inline-form">
+        <div class="field"><label for="newPerson">Neue Person</label><input id="newPerson" placeholder="Vor- und Nachname" autocomplete="off"></div>
+        <button type="submit" class="btn btn-primary">Hinzufügen</button>
+      </form>
+
+      <h3>Kilometersatz</h3>
+      <form id="rateForm" class="inline-form">
+        <div class="field"><label for="rate">€ pro km</label><input type="number" id="rate" inputmode="decimal" min="0" step="0.01"></div>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </form>
+      <button type="button" id="adminLock" class="btn btn-ghost">Verwaltung sperren</button>
+    </div>
+  </section>
+  </div>
+</main>
+
+<footer class="foot">TBSV · Tiroler Bogensportfachverband · <span id="appVersion"></span> · <a href="#" id="logout">PIN auf diesem Gerät zurücksetzen</a></footer>
+
+<!-- ============ START-DIALOG ============ -->
+<div class="gate" id="gate" hidden>
+  <form class="gate-card" id="gateForm" novalidate>
+    <img src="logo.png" alt="" width="72" height="72">
+    <h1>TBSV Zeit- &amp; Spesenerfassung</h1>
+    <p class="hint">Einmalig auf diesem Gerät anmelden.</p>
+    <div class="field"><label for="gatePin">Vorstands-PIN</label><input type="password" id="gatePin" inputmode="numeric" autocomplete="new-password" autocorrect="off" spellcheck="false" required></div>
+    <div class="field"><label for="gatePerson">Ich bin</label><select id="gatePerson" required disabled><option>Erst PIN eingeben</option></select></div>
+    <p class="form-error" id="gateError" role="alert" hidden></p>
+    <button type="submit" class="btn btn-primary btn-block" id="gateBtn">Weiter</button>
+  </form>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <form class="modal-card" id="modalForm" role="dialog" aria-modal="true" aria-labelledby="modalTitle" novalidate>
+    <h2 id="modalTitle"></h2>
+    <p id="modalText" class="modal-text"></p>
+    <div class="field" id="modalField" hidden><label for="modalInput" id="modalLabel"></label><input id="modalInput" autocomplete="off"></div>
+    <p class="form-error" id="modalError" role="alert" hidden></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="modalCancel">Abbrechen</button>
+      <button type="submit" class="btn btn-primary" id="modalOk">OK</button>
+    </div>
+  </form>
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="version.js"></script>
+<script src="config.js"></script>
+<script src="xlsx-lite.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
