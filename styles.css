@@ -334,3 +334,17 @@ select:disabled { opacity: .5; cursor: not-allowed; }
 .people-empty { color: var(--muted); font-size: .9rem; padding: var(--s-3) 0; list-style: none; }
 
 .who-select { height: 44px; }
+
+/* Reiter bündig mit dem Titel (Text der Reiter beginnt auf derselben Linie) */
+.sectionnav { padding-left: calc(var(--s-4) - 12px); }
+@media (max-width: 560px) { .sectionnav { padding-left: calc(var(--s-3) - 12px); } }
+
+/* Größerer Titel ab Tablet/Laptop, weniger Leerraum darunter */
+@media (min-width: 720px) {
+  .topbar-inner { padding-bottom: var(--s-1); }
+  .brand-text strong { font-size: 2rem !important; letter-spacing: .03em; line-height: 1.1; }
+  .brand-text span { font-size: 1.05rem !important; margin-top: 2px; }
+  .brand-text strong, .brand-text span { transition: font-size .2s; }
+  .topbar.is-compact .brand-text strong { font-size: 1.5rem !important; }
+  .topbar.is-compact .brand-text span { font-size: .95rem !important; }
+}
