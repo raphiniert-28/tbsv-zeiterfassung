@@ -63,9 +63,13 @@
   const adminUnlocked = () => meIsAdmin() && !!state.adminPin;
   const canEdit = (e) => e.person === state.me || adminUnlocked();
 
+  /* Zufällige Geräte-Kennung: Bei falschen PINs sperrt der Server nur dieses Gerät */
+  let deviceId = store.get('tbsv-device');
+  if (!deviceId) { deviceId = uuid(); store.set('tbsv-device', deviceId); }
+
   /* ---------------- Server-Verbindung ---------------- */
   async function api(action, payload) {
-    const body = Object.assign({ action: action, pin: state.pin, actor: state.me }, payload || {});
+    const body = Object.assign({ action: action, pin: state.pin, actor: state.me, device: deviceId }, payload || {});
     if (adminUnlocked() || action === 'checkAdmin') body.adminPin = body.adminPin || state.adminPin;
     let data;
     if (DEMO) {
@@ -94,7 +98,7 @@
     let db;
     try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { db = null; }
     if (!db) {
-      db = { persons: ['Admin', 'Hans-Jürgen Schlechter', 'Martin Burtscher', 'Martin Heitz', 'Martin Unterlechner', 'Andreas Olbrich', 'Anja Brüstle']
+      db = { persons: ['Admin', 'Hans-Jürgen Schlechter', 'Martin Burtscher', 'Martin Heitz', 'Martin Unterlechner', 'Andreas Olbrich', 'Tanja Brüstle']
         .map((n, i) => ({ name: n, active: true, role: i === 0 ? 'admin' : '' })), entries: [], settings: { kmRate: 0.5 } };
     }
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* voll */ } };
@@ -213,12 +217,15 @@
       $('gatePin').closest('.field').hidden = true;
       fillPersonSelect(sel, activePersons(), state.me);
       sel.disabled = false;
+      sel.closest('.field').hidden = false;
+      $('gateHint').textContent = 'Wer bist du?';
       $('gateBtn').textContent = 'Los geht’s';
     } else {
       $('gatePin').value = '';
       $('gatePin').closest('.field').hidden = false;
       sel.disabled = true;
-      sel.innerHTML = '<option>Erst PIN eingeben</option>';
+      sel.closest('.field').hidden = true;
+      $('gateHint').textContent = 'Bitte mit dem Vorstands-PIN anmelden.';
       $('gateBtn').textContent = 'Weiter';
       setTimeout(() => $('gatePin').focus(), 50);
     }
@@ -246,6 +253,8 @@
         state.loaded = true;
         fillPersonSelect(sel, activePersons(), state.me);
         sel.disabled = false;
+        sel.closest('.field').hidden = false;
+        $('gateHint').textContent = 'Wer bist du?';
         $('gatePin').closest('.field').hidden = true;
         btn.textContent = 'Los geht’s';
         sel.focus();

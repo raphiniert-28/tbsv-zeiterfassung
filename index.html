@@ -186,7 +186,7 @@
     <div class="card-head"><h2 id="adminTitle">Verwaltung</h2></div>
 
     <form id="adminUnlock" class="inline-form">
-      <div class="field"><label for="adminPin">Admin-PIN</label><input type="password" id="adminPin" inputmode="numeric" autocomplete="off"></div>
+      <div class="field"><label for="adminPin">Admin-PIN</label><input type="password" id="adminPin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
       <button type="submit" class="btn btn-primary">Entsperren</button>
     </form>
 
@@ -222,10 +222,10 @@
   <form class="gate-card" id="gateForm" novalidate>
     <img src="logo.png" alt="" width="72" height="72">
     <h1>TBSV Zeit- &amp; Spesenerfassung</h1>
-    <p class="hint">Bitte mit dem Vorstands-PIN anmelden.</p>
-    <div class="field"><label for="gatePin">Vorstands-PIN</label><input type="password" id="gatePin" inputmode="numeric" autocomplete="new-password" autocorrect="off" spellcheck="false" required>
+    <p class="hint" id="gateHint">Bitte mit dem Vorstands-PIN anmelden.</p>
+    <div class="field"><label for="gatePin">Vorstands-PIN</label><input type="password" id="gatePin" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
       <label class="check"><input type="checkbox" id="gateRemember"><span>Auf diesem Gerät angemeldet bleiben</span></label></div>
-    <div class="field"><label for="gatePerson">Ich bin</label><select id="gatePerson" required disabled><option>Erst PIN eingeben</option></select></div>
+    <div class="field" hidden><label for="gatePerson">Ich bin</label><select id="gatePerson" required disabled></select></div>
     <p class="form-error" id="gateError" role="alert" hidden></p>
     <button type="submit" class="btn btn-primary btn-block" id="gateBtn">Weiter</button>
   </form>
